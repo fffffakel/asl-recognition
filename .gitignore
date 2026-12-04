@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data and artifacts
+/data/
+/artifacts/
+/models/
+/mlruns/
+*.onnx
+*.engine
+
+# Local scratch
+/.tmp/
