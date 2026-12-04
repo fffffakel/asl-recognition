@@ -8,7 +8,12 @@ version = "0.1.0"
 description = "American Sign Language recognition on Sign Language MNIST with ResNet18"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
-dependencies = []
+dependencies = [
+    "lightning>=2.4",
+    "numpy>=1.26",
+    "pillow>=10.0",
+    "torch>=2.4",
+]
 
 [dependency-groups]
 dev = [
@@ -16,10 +21,11 @@ dev = [
     "flake8==7.1.1",
     "isort==5.13.2",
     "pre-commit==3.8.0",
+    "pytest>=8.0",
 ]
 
 [tool.setuptools]
-packages = ["asl_recognition"]
+packages = ["asl_recognition", "asl_recognition.data"]
 
 [tool.black]
 line-length = 88
@@ -27,3 +33,9 @@ target-version = ["py311"]
 
 [tool.isort]
 profile = "black"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: needs the original Sign Language MNIST CSV files",
+]

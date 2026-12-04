@@ -22,6 +22,27 @@ Check that the package is importable:
 uv run python -c "import asl_recognition"
 ```
 
+## Data
+
+The pipeline reads the original Kaggle CSV files, they are not stored in Git:
+
+- `sign_mnist_train.csv` — 27455 rows
+- `sign_mnist_test.csv` — 7172 rows
+
+Put both files into one directory and point the code to it with `ASL_DATA_DIR`
+(the default is `./data`):
+
+```bash
+export ASL_DATA_DIR=/path/to/csv
+```
+
+## Tests
+
+```bash
+uv run pytest tests/test_data.py -m "not integration"
+ASL_DATA_DIR=/path/to/csv uv run pytest tests/test_data.py -m integration
+```
+
 ## Code style
 
 Formatting and linting are handled by pre-commit:

@@ -1,0 +1,89 @@
+"""Разбиение на train/val и LightningDataModule для Sign Language MNIST."""
+
+import os
+from pathlib import Path
+
+import lightning as L
+import numpy as np
+from torch.utils.data import DataLoader, Subset
+
+from asl_recognition.constants import (
+    DATA_DIR_ENV_VAR,
+    DEFAULT_DATA_DIR,
+    NUM_CLASSES,
+    TEST_CSV_NAME,
+    TRAIN_CSV_NAME,
+)
+from asl_recognition.data.dataset import SignLanguageMNIST
+
+
+def stratified_split(labels, val_fraction=0.2, seed=42):
+    """Делит индексы на train и val, сохраняя доли классов."""
+    labels = np.asarray(labels)
+    counts = np.bincount(labels, minlength=NUM_CLASSES)
+
+    # Сначала округляем вниз, потом отдаём остаток классам с большей дробью,
+    # чтобы в val попало ровно val_fraction от всех данных.
+    exact = counts * val_fraction
+    val_counts = np.floor(exact).astype(int)
+    missing = round(labels.size * val_fraction) - int(val_counts.sum())
+    for class_index in np.argsort(-(exact - val_counts))[:missing]:
+        val_counts[class_index] += 1
+
+    rng = np.random.default_rng(seed)
+    train_indices = []
+    val_indices = []
+    for class_index in range(NUM_CLASSES):
+        indices = np.flatnonzero(labels == class_index)
+        rng.shuffle(indices)
+        border = int(val_counts[class_index])
+        val_indices.append(indices[:border])
+        train_indices.append(indices[border:])
+
+    return np.sort(np.concatenate(train_indices)), np.sort(np.concatenate(val_indices))
+
+
+class SignDataModule(L.LightningDataModule):
+    """Отдаёт train, val и test загрузчики."""
+
+    def __init__(self, data_dir=None, batch_size=32, num_workers=0, seed=42):
+        super().__init__()
+        self.data_dir = Path(
+            data_dir or os.environ.get(DATA_DIR_ENV_VAR, DEFAULT_DATA_DIR)
+        )
+        self.batch_size = batch_size
+        self.num_workers = num_workers
+        self.seed = seed
+
+    def setup(self, stage=None):
+        if hasattr(self, "train_dataset"):
+            return
+        train_csv = self.data_dir / TRAIN_CSV_NAME
+        self.augmented = SignLanguageMNIST(train_csv, augment=True, seed=self.seed)
+        evaluation = SignLanguageMNIST(train_csv, seed=self.seed)
+
+        train_indices, val_indices = stratified_split(evaluation.labels, seed=self.seed)
+        self.train_dataset = Subset(self.augmented, train_indices)
+        self.val_dataset = Subset(evaluation, val_indices)
+        self.test_dataset = SignLanguageMNIST(self.data_dir / TEST_CSV_NAME)
+
+    def _make_loader(self, dataset, shuffle=False):
+        def seed_worker(worker_id):
+            self.augmented.rng = np.random.default_rng(self.seed + worker_id)
+
+        return DataLoader(
+            dataset,
+            batch_size=self.batch_size,
+            shuffle=shuffle,
+            num_workers=self.num_workers,
+            worker_init_fn=seed_worker,
+        )
+
+    def train_dataloader(self):
+        return self._make_loader(self.train_dataset, shuffle=True)
+
+    def val_dataloader(self):
+        return self._make_loader(self.val_dataset)
+
+    def test_dataloader(self):
+        return self._make_loader(self.test_dataset)
