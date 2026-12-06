@@ -9,6 +9,8 @@ description = "American Sign Language recognition on Sign Language MNIST with Re
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "dvc>=3.67.1",
+    "dvc-s3>=3.3.0",
     "lightning>=2.4",
     "numpy>=1.26",
     "pillow>=10.0",
@@ -21,7 +23,6 @@ dev = [
     "flake8==7.1.1",
     "isort==5.13.2",
     "pre-commit==3.8.0",
-    "pytest>=8.0",
 ]
 
 [tool.setuptools]
@@ -33,9 +34,3 @@ target-version = ["py311"]
 
 [tool.isort]
 profile = "black"
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-markers = [
-    "integration: needs the original Sign Language MNIST CSV files",
-]

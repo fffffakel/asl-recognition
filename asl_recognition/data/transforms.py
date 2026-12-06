@@ -16,6 +16,9 @@ SCALE_RANGE = (0.9, 1.1)
 SHIFT_PIXELS = 2.0
 BRIGHTNESS_RANGE = (0.8, 1.2)
 
+MEAN = np.asarray(IMAGENET_MEAN, dtype=np.float32)
+STD = np.asarray(IMAGENET_STD, dtype=np.float32)
+
 
 def augment(image, rng):
     """Поворот, масштаб со сдвигом и яркость.
@@ -59,5 +62,5 @@ def preprocess(pixels, rng=None):
     image = image.resize((IMAGE_SIZE, IMAGE_SIZE), Image.BILINEAR)
 
     array = np.asarray(image, dtype=np.float32) / 255.0
-    array = (array - IMAGENET_MEAN) / IMAGENET_STD
+    array = (array - MEAN) / STD
     return array.transpose(2, 0, 1).copy()

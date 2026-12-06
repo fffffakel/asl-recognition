@@ -17,8 +17,6 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 
 TRAIN_CSV_NAME = "sign_mnist_train.csv"
 TEST_CSV_NAME = "sign_mnist_test.csv"
-NUM_TRAIN_ROWS = 27455
-NUM_TEST_ROWS = 7172
 
 DATA_DIR_ENV_VAR = "ASL_DATA_DIR"
-DEFAULT_DATA_DIR = Path("data")
+DEFAULT_DATA_DIR = Path("data/raw")

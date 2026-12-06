@@ -1,0 +1,6 @@
+[core]
+    remote = storage
+['remote "storage"']
+    url = s3://asl-recognition/asl
+    endpointurl = https://63d4e7e7795267255f5c237f5171fad8.r2.cloudflarestorage.com
+    region = auto

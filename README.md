@@ -25,26 +25,40 @@ uv run python -c "import asl_recognition"
 
 ## Данные
 
-Нужны два исходных CSV из Kaggle, в Git они не лежат:
+Исходные CSV лежат под DVC в Cloudflare R2 (S3-совместимое хранилище), в Git
+их нет:
 
 - `sign_mnist_train.csv` — 27455 строк
 - `sign_mnist_test.csv` — 7172 строки
 
-Сложите оба файла в одну папку и укажите её через `ASL_DATA_DIR`
-(по умолчанию берётся `./data`):
+Для доступа нужны ключи R2, их выдаёт владелец бакета. Проще всего задать их
+переменными окружения, DVC подхватит сам:
+
+```bash
+export AWS_ACCESS_KEY_ID=...
+export AWS_SECRET_ACCESS_KEY=...
+```
+
+Забрать данные:
+
+```bash
+uv run dvc pull
+```
+
+Файлы появятся в `data/raw/`. Если доступа к remote нет, скачайте датасет
+с Kaggle и положите оба CSV в `data/raw/`. Тот же результат из кода:
+
+```python
+from asl_recognition.data.download import download_data
+
+download_data()
+```
+
+Другая папка с данными задаётся переменной `ASL_DATA_DIR`:
 
 ```bash
 export ASL_DATA_DIR=/путь/к/папке
 ```
-
-## Тесты
-
-```bash
-uv run pytest tests/test_data.py -m "not integration"
-ASL_DATA_DIR=/путь/к/папке uv run pytest tests/test_data.py -m integration
-```
-
-Тест с пометкой `integration` читает настоящие CSV, поэтому запускается отдельно.
 
 ## Стиль кода
 
