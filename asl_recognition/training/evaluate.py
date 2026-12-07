@@ -1,10 +1,12 @@
 """оценка на test"""
 
+from pathlib import Path
+
 import torch
 from mlflow import MlflowClient
 from torchmetrics import Accuracy, ConfusionMatrix, F1Score
 
-from asl_recognition.config import resolve_path
+from asl_recognition.config import resolve_data_dir, resolve_path
 from asl_recognition.constants import NUM_CLASSES
 from asl_recognition.data.datamodule import SignDataModule
 from asl_recognition.data.download import download_data
@@ -30,9 +32,10 @@ def evaluate(config, checkpoint_path, run_id=None):
 
     model = SignClassifier.load_from_checkpoint(checkpoint_path)
     model.eval()
+    mode = model.mode
 
     datamodule = SignDataModule(
-        download_data(resolve_path(data.raw_dir)),
+        download_data(resolve_data_dir(data.raw_dir)),
         batch_size=data.batch_size,
         validation_size=data.validation_size,
         settings=settings,
@@ -51,6 +54,7 @@ def evaluate(config, checkpoint_path, run_id=None):
             confusion(logits, labels)
 
     result = {
+        "mode": mode,
         "test_accuracy": float(accuracy.compute()),
         "test_f1": float(f1.compute()),
         "confusion_matrix": confusion.compute().cpu().numpy().tolist(),
@@ -67,18 +71,17 @@ def evaluate(config, checkpoint_path, run_id=None):
 
     if run_id is None:
         run_id = client.create_run(
-            experiment_id, run_name=f"evaluate-{config.model.mode}"
+            experiment_id, run_name=f"evaluate-{mode}"
         ).info.run_id
     client.log_param(run_id, "checkpoint", str(checkpoint_path))
+    client.log_param(run_id, "mode", mode)
+    client.log_param(run_id, "source_run_id", Path(checkpoint_path).parent.name)
     client.log_metric(run_id, "test_accuracy", result["test_accuracy"])
     client.log_metric(run_id, "test_f1", result["test_f1"])
 
     image = save_confusion(
         result["confusion_matrix"],
-        resolve_path(config.logging.plots_dir)
-        / config.model.mode
-        / run_id
-        / "confusion_matrix.png",
+        resolve_path(config.logging.plots_dir) / mode / run_id / "confusion_matrix.png",
     )
     client.log_artifact(run_id, str(image))
     client.set_terminated(run_id)

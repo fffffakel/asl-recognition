@@ -11,7 +11,7 @@ from lightning.pytorch.callbacks import ModelCheckpoint
 from lightning.pytorch.loggers import MLFlowLogger
 from omegaconf import OmegaConf
 
-from asl_recognition.config import resolve_path
+from asl_recognition.config import resolve_data_dir, resolve_path
 from asl_recognition.data.datamodule import SignDataModule
 from asl_recognition.data.download import download_data
 from asl_recognition.data.transforms import Preprocessing
@@ -38,7 +38,7 @@ def train(config):
         std=tuple(data.std),
     )
     datamodule = SignDataModule(
-        download_data(resolve_path(data.raw_dir)),
+        download_data(resolve_data_dir(data.raw_dir)),
         batch_size=data.batch_size,
         num_workers=data.num_workers,
         seed=training.seed,
@@ -46,10 +46,12 @@ def train(config):
         settings=settings,
     )
     model = SignClassifier(
+        mode=model_config.mode,
         num_classes=model_config.num_classes,
         pretrained=model_config.pretrained,
         trainable_layers=tuple(model_config.trainable_layers),
         lr=training.learning_rate,
+        optimizer=training.optimizer,
     )
 
     ensure_server(config.logging.tracking_uri)
@@ -58,13 +60,15 @@ def train(config):
         tracking_uri=config.logging.tracking_uri,
         run_name=f"{model_config.mode}-{time.strftime('%Y%m%d-%H%M%S')}",
     )
+    # каждый запуск пишет в свою папку с run_id, старые чекпоинты не теряются
+    run_dir = resolve_path(training.checkpoint_dir) / model_config.mode / logger.run_id
     plots_dir = (
         resolve_path(config.logging.plots_dir) / model_config.mode / logger.run_id
     )
     history = MetricsHistory()
 
     checkpoint = ModelCheckpoint(
-        dirpath=resolve_path(training.checkpoint_dir) / model_config.mode,
+        dirpath=run_dir,
         filename="best",
         monitor="val_accuracy",
         mode="max",
@@ -92,6 +96,7 @@ def train(config):
             "seed": training.seed,
             "max_epochs": training.max_epochs,
             "learning_rate": training.learning_rate,
+            "optimizer": training.optimizer,
             "batch_size": data.batch_size,
             "image_size": data.image_size,
             "trainable_parameters": trainable,

@@ -7,11 +7,11 @@ from asl_recognition.config import compose_config
 
 def download(*overrides):
     """кладёт данные в raw_dir, при необходимости делает dvc pull"""
-    from asl_recognition.config import resolve_path
+    from asl_recognition.config import resolve_data_dir
     from asl_recognition.data.download import download_data
 
     config = compose_config(list(overrides))
-    path = download_data(resolve_path(config.data.raw_dir))
+    path = download_data(resolve_data_dir(config.data.raw_dir))
     print(path)
     return str(path)
 

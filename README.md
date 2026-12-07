@@ -69,7 +69,7 @@ uv run asl --help
 uv run asl download
 uv run asl train --model=baseline
 uv run asl train --model=finetune
-uv run asl evaluate --checkpoint=artifacts/checkpoints/baseline/best.ckpt
+uv run asl evaluate --checkpoint=artifacts/checkpoints/baseline/<run_id>/best.ckpt
 ```
 
 Параметры лежат в `configs/`: группы `data`, `model`, `training`, `logging`.
@@ -79,8 +79,12 @@ uv run asl evaluate --checkpoint=artifacts/checkpoints/baseline/best.ckpt
 uv run asl train --model=finetune training.max_epochs=2 training.learning_rate=0.0005
 ```
 
-Чекпоинты пишутся в `artifacts/checkpoints/<mode>/best.ckpt`, выбор модели
-идёт по `val_accuracy`, официальный test используется только в `evaluate`.
+Каждый запуск пишет в свою папку `artifacts/checkpoints/<mode>/<run_id>/best.ckpt`,
+поэтому старые чекпоинты не теряются, а путь совпадает с run id в MLflow.
+Выбор модели идёт по `val_accuracy`, официальный test — только в `evaluate`.
+
+Данные берутся из `data/raw` или из `ASL_DATA_DIR`, если переменная задана;
+относительный `raw_dir` в конфиге считается от корня проекта.
 
 ## Логирование
 

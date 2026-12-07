@@ -1,4 +1,5 @@
-raw_dir: data/raw
+# null означает: взять ASL_DATA_DIR, а если он не задан — data/raw
+raw_dir: null
 train_file: sign_mnist_train.csv
 test_file: sign_mnist_test.csv
 validation_size: 0.2
