@@ -14,10 +14,10 @@ def build_model(num_classes=NUM_CLASSES, pretrained=True, trainable_layers=("fc"
 
     for parameter in model.parameters():
         parameter.requires_grad = False
-    for layer_name in trainable_layers:
-        layer = getattr(model, layer_name, None)
+    for name in trainable_layers:
+        layer = getattr(model, name, None)
         if not isinstance(layer, nn.Module):
-            raise ValueError(f"неизвестный слой: {layer_name}")
+            raise ValueError(f"неизвестный слой: {name}")
         for parameter in layer.parameters():
             parameter.requires_grad = True
     return model

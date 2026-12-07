@@ -1,6 +1,7 @@
 """оценка на test"""
 
 import torch
+from mlflow import MlflowClient
 from torchmetrics import Accuracy, ConfusionMatrix, F1Score
 
 from asl_recognition.config import resolve_path
@@ -9,11 +10,13 @@ from asl_recognition.data.datamodule import SignDataModule
 from asl_recognition.data.download import download_data
 from asl_recognition.data.transforms import Preprocessing
 from asl_recognition.models.lightning_module import SignClassifier
+from asl_recognition.training.logging import ensure_server, save_confusion
 
 
-def evaluate(config, checkpoint_path):
+def evaluate(config, checkpoint_path, run_id=None):
     """accuracy, macro f1 и матрица ошибок
 
+    test-метрики пишутся в отдельный run, чтобы не смешиваться с validation;
     строки и столбцы матрицы идут в порядке constants.ALPHABET
     """
     data = config.data
@@ -52,5 +55,34 @@ def evaluate(config, checkpoint_path):
         "test_f1": float(f1.compute()),
         "confusion_matrix": confusion.compute().cpu().numpy().tolist(),
     }
-    print({key: result[key] for key in ("test_accuracy", "test_f1")})
+
+    tracking_uri = config.logging.tracking_uri
+    ensure_server(tracking_uri)
+    client = MlflowClient(tracking_uri=tracking_uri)
+    experiment = client.get_experiment_by_name(config.logging.experiment_name)
+    if experiment is None:
+        experiment_id = client.create_experiment(config.logging.experiment_name)
+    else:
+        experiment_id = experiment.experiment_id
+
+    if run_id is None:
+        run_id = client.create_run(
+            experiment_id, run_name=f"evaluate-{config.model.mode}"
+        ).info.run_id
+    client.log_param(run_id, "checkpoint", str(checkpoint_path))
+    client.log_metric(run_id, "test_accuracy", result["test_accuracy"])
+    client.log_metric(run_id, "test_f1", result["test_f1"])
+
+    image = save_confusion(
+        result["confusion_matrix"],
+        resolve_path(config.logging.plots_dir)
+        / config.model.mode
+        / run_id
+        / "confusion_matrix.png",
+    )
+    client.log_artifact(run_id, str(image))
+    client.set_terminated(run_id)
+
+    result["run_id"] = run_id
+    print({key: result[key] for key in ("test_accuracy", "test_f1", "run_id")})
     return result

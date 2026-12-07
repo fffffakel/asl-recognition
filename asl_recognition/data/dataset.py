@@ -15,25 +15,24 @@ PIXEL_COUNT = 784
 
 def read_csv(path):
     """читает csv, возвращает пиксели и метки"""
-    with Path(path).open(newline="", encoding="utf-8") as file:
-        rows = list(csv.reader(file))[1:]  # первая строка - заголовок
-
+    rows = list(csv.reader(Path(path).read_text(encoding="utf-8").splitlines()))[1:]
     if not rows:
         raise ValueError(f"{path}: нет данных")
 
-    source_labels = [int(row[0]) for row in rows]
-    unknown = {label for label in source_labels if label not in SOURCE_TO_INDEX}
+    labels = [int(row[0]) for row in rows]
+    unknown = {label for label in labels if label not in SOURCE_TO_INDEX}
     if unknown:
         raise ValueError(f"{path}: неизвестные метки {sorted(unknown)}")
 
     pixels = np.array([row[1:] for row in rows], dtype=np.int16)
-    if pixels.ndim != 2 or pixels.shape[1] != PIXEL_COUNT:
+    if pixels.shape[1] != PIXEL_COUNT:
         raise ValueError(f"{path}: нужно {PIXEL_COUNT} пикселей в строке")
     if pixels.min() < 0 or pixels.max() > 255:
         raise ValueError(f"{path}: пиксели вне диапазона 0..255")
 
-    labels = [SOURCE_TO_INDEX[label] for label in source_labels]
-    return pixels.astype(np.uint8), np.array(labels)
+    return pixels.astype(np.uint8), np.array(
+        [SOURCE_TO_INDEX[label] for label in labels]
+    )
 
 
 class SignLanguageMNIST(Dataset):

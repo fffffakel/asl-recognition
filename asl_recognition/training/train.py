@@ -1,9 +1,15 @@
 """обучение модели"""
 
+import json
+import platform
 import time
 
 import lightning as L
+import numpy as np
+import torch
 from lightning.pytorch.callbacks import ModelCheckpoint
+from lightning.pytorch.loggers import MLFlowLogger
+from omegaconf import OmegaConf
 
 from asl_recognition.config import resolve_path
 from asl_recognition.data.datamodule import SignDataModule
@@ -11,14 +17,17 @@ from asl_recognition.data.download import download_data
 from asl_recognition.data.transforms import Preprocessing
 from asl_recognition.models.lightning_module import SignClassifier
 from asl_recognition.models.resnet import trainable_parameters
+from asl_recognition.training.logging import (
+    MetricsHistory,
+    ensure_server,
+    git_info,
+    save_plots,
+)
 
 
 def train(config):
-    """обучает модель по конфигу, возвращает сведения о чекпоинте"""
-    data = config.data
-    model_config = config.model
-    training = config.training
-
+    """обучает модель по конфигу и пишет run в mlflow"""
+    data, model_config, training = config.data, config.model, config.training
     L.seed_everything(training.seed, workers=True)
 
     settings = Preprocessing(
@@ -43,9 +52,19 @@ def train(config):
         lr=training.learning_rate,
     )
 
-    run_dir = resolve_path(training.checkpoint_dir) / model_config.mode
+    ensure_server(config.logging.tracking_uri)
+    logger = MLFlowLogger(
+        experiment_name=config.logging.experiment_name,
+        tracking_uri=config.logging.tracking_uri,
+        run_name=f"{model_config.mode}-{time.strftime('%Y%m%d-%H%M%S')}",
+    )
+    plots_dir = (
+        resolve_path(config.logging.plots_dir) / model_config.mode / logger.run_id
+    )
+    history = MetricsHistory()
+
     checkpoint = ModelCheckpoint(
-        dirpath=run_dir,
+        dirpath=resolve_path(training.checkpoint_dir) / model_config.mode,
         filename="best",
         monitor="val_accuracy",
         mode="max",
@@ -55,26 +74,50 @@ def train(config):
         max_epochs=training.max_epochs,
         accelerator=training.accelerator,
         deterministic=training.deterministic,
-        default_root_dir=run_dir,
-        callbacks=[checkpoint],
+        callbacks=[checkpoint, history],
         limit_train_batches=training.limit_train_batches,
         limit_val_batches=training.limit_val_batches,
-        logger=False,
+        logger=logger,
     )
 
     started = time.perf_counter()
     trainer.fit(model, datamodule=datamodule)
     seconds = time.perf_counter() - started
 
+    trainable = sum(p.numel() for p in trainable_parameters(model.network))
+    commit, dirty = git_info()
+    logger.log_hyperparams(
+        {
+            "mode": model_config.mode,
+            "seed": training.seed,
+            "max_epochs": training.max_epochs,
+            "learning_rate": training.learning_rate,
+            "batch_size": data.batch_size,
+            "image_size": data.image_size,
+            "trainable_parameters": trainable,
+            "device": str(trainer.strategy.root_device),
+            "git.commit": commit,
+            "git.dirty": str(dirty),
+            "python": platform.python_version(),
+            "torch": torch.__version__,
+            "lightning": L.__version__,
+            "numpy": np.__version__,
+            "config": json.dumps(OmegaConf.to_container(config, resolve=True)),
+        }
+    )
+    logger.log_metrics({"fit_seconds": round(seconds, 1)})
+    for path in save_plots(history.history, plots_dir):
+        logger.experiment.log_artifact(logger.run_id, str(path))
+
     result = {
         "mode": model_config.mode,
+        "run_id": logger.run_id,
         "checkpoint": str(checkpoint.best_model_path),
         "best_val_accuracy": float(checkpoint.best_model_score or 0.0),
-        "trainable_parameters": sum(
-            parameter.numel() for parameter in trainable_parameters(model.network)
-        ),
+        "trainable_parameters": trainable,
         "device": str(trainer.strategy.root_device),
         "fit_seconds": round(seconds, 1),
+        "plots_dir": str(plots_dir),
     }
     print(result)
     return result

@@ -226,6 +226,8 @@ __marimo__/
 /artifacts/
 /models/
 /mlruns/
+/mlartifacts/
+mlflow.db
 *.onnx
 *.engine
 

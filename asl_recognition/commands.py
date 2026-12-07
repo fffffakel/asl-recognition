@@ -24,12 +24,12 @@ def train(model="baseline", *overrides):
     return run_train(config)
 
 
-def evaluate(checkpoint, *overrides):
+def evaluate(checkpoint, run_id=None, *overrides):
     """считает accuracy, f1 и матрицу ошибок на test"""
     from asl_recognition.training.evaluate import evaluate as run_evaluate
 
     config = compose_config(list(overrides))
-    return run_evaluate(config, checkpoint)
+    return run_evaluate(config, checkpoint, run_id)
 
 
 def main():

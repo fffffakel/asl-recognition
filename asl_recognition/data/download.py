@@ -22,11 +22,7 @@ def files_present(raw_dir):
 
 
 def download_data(data_dir=None):
-    """папка с csv, при необходимости тянет из dvc
-
-    повторный вызов ничего не качает; если данных нет и dvc не помог,
-    поднимает ошибку с инструкцией
-    """
+    """папка с csv, при необходимости тянет из dvc"""
     raw_dir = Path(data_dir or os.environ.get(DATA_DIR_ENV_VAR, DEFAULT_DATA_DIR))
     if files_present(raw_dir):
         return raw_dir
@@ -36,8 +32,6 @@ def download_data(data_dir=None):
         return raw_dir
 
     raise RuntimeError(
-        f"Нет исходных данных в {raw_dir}. "
-        "Заберите их из DVC командой `uv run dvc pull`, либо положите "
-        f"{TRAIN_CSV_NAME} и {TEST_CSV_NAME} в эту папку вручную. "
-        f"Датасет: {KAGGLE_URL} (для скачивания нужен аккаунт Kaggle)."
+        f"Нет данных в {raw_dir}. Сделайте `uv run dvc pull` или положите "
+        f"{TRAIN_CSV_NAME} и {TEST_CSV_NAME} вручную. Датасет: {KAGGLE_URL}"
     )

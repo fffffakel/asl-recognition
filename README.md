@@ -82,6 +82,23 @@ uv run asl train --model=finetune training.max_epochs=2 training.learning_rate=0
 Чекпоинты пишутся в `artifacts/checkpoints/<mode>/best.ckpt`, выбор модели
 идёт по `val_accuracy`, официальный test используется только в `evaluate`.
 
+## Логирование
+
+Эксперименты пишутся в MLflow, сервер запускается отдельно:
+
+```bash
+uv run mlflow server --host 127.0.0.1 --port 8080 --backend-store-uri sqlite:///mlflow.db
+```
+
+Адрес берётся из `configs/logging/mlflow.yaml`. Если сервер не отвечает, `asl train`
+завершается ошибкой и не подменяет remote лог локальным хранилищем.
+
+После обучения в UI видны метрики по эпохам, параметры конфига, git-коммит,
+признак изменённого дерева и три графика: `loss`, `accuracy`, `macro f1`.
+Графики и `metrics.csv` лежат в `plots/<mode>/<run_id>/` и хранятся в Git.
+
+Оценка на test пишется в отдельный run и не смешивается с валидацией.
+
 ## Стиль кода
 
 Проверки висят на pre-commit:

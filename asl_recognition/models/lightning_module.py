@@ -21,21 +21,12 @@ class SignClassifier(L.LightningModule):
     ):
         super().__init__()
         self.save_hyperparameters()
-        self.trainable_layers = tuple(trainable_layers)
         self.lr = lr
-        self.network = build_model(num_classes, pretrained, self.trainable_layers)
+        self.network = build_model(num_classes, pretrained, tuple(trainable_layers))
         self.loss = nn.CrossEntropyLoss()
         for stage in ("train", "val", "test"):
-            setattr(
-                self,
-                f"{stage}_accuracy",
-                Accuracy(task="multiclass", num_classes=num_classes, average="micro"),
-            )
-            setattr(
-                self,
-                f"{stage}_f1",
-                F1Score(task="multiclass", num_classes=num_classes, average="macro"),
-            )
+            setattr(self, f"{stage}_accuracy", _metric(Accuracy, num_classes, "micro"))
+            setattr(self, f"{stage}_f1", _metric(F1Score, num_classes, "macro"))
 
     def forward(self, images):
         return self.network(images)
@@ -50,28 +41,29 @@ class SignClassifier(L.LightningModule):
         return self
 
     def training_step(self, batch, batch_index):
-        return self._shared_step(batch, "train")
+        return self._step(batch, "train")
 
     def validation_step(self, batch, batch_index):
-        self._shared_step(batch, "val")
+        self._step(batch, "val")
 
     def test_step(self, batch, batch_index):
-        self._shared_step(batch, "test")
+        self._step(batch, "test")
 
-    def _shared_step(self, batch, stage):
+    def _step(self, batch, stage):
         images, labels = batch
         logits = self(images)
         loss = self.loss(logits, labels)
-        accuracy = getattr(self, f"{stage}_accuracy")
-        f1 = getattr(self, f"{stage}_f1")
-        accuracy(logits, labels)
-        f1(logits, labels)
-
-        batch_size = len(labels)
-        self.log(f"{stage}_loss", loss, on_epoch=True, batch_size=batch_size)
-        self.log(f"{stage}_accuracy", accuracy, on_epoch=True, batch_size=batch_size)
-        self.log(f"{stage}_f1", f1, on_epoch=True, batch_size=batch_size)
+        for metric, value in (
+            ("loss", loss),
+            ("accuracy", getattr(self, f"{stage}_accuracy")(logits, labels)),
+            ("f1", getattr(self, f"{stage}_f1")(logits, labels)),
+        ):
+            self.log(f"{stage}_{metric}", value, on_epoch=True, batch_size=len(labels))
         return loss
 
     def configure_optimizers(self):
         return torch.optim.SGD(trainable_parameters(self.network), lr=self.lr)
+
+
+def _metric(metric_class, num_classes, average):
+    return metric_class(task="multiclass", num_classes=num_classes, average=average)
