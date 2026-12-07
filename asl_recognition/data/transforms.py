@@ -1,30 +1,37 @@
 """подготовка картинки"""
 
+from dataclasses import dataclass
+
 import numpy as np
 from PIL import Image, ImageEnhance
 
-from asl_recognition.constants import (
-    IMAGE_SIZE,
-    IMAGENET_MEAN,
-    IMAGENET_STD,
-    SOURCE_IMAGE_SIZE,
-)
+from asl_recognition.constants import IMAGE_SIZE, IMAGENET_MEAN, IMAGENET_STD
 
 # аугментации: то, чем реальные фото жестов отличаются друг от друга
-MAX_ROTATION_DEGREES = 15.0
 SCALE_RANGE = (0.9, 1.1)
 SHIFT_PIXELS = 2.0
 BRIGHTNESS_RANGE = (0.8, 1.2)
 
-MEAN = np.asarray(IMAGENET_MEAN, dtype=np.float32)
-STD = np.asarray(IMAGENET_STD, dtype=np.float32)
+
+@dataclass(frozen=True)
+class Preprocessing:
+    """контракт препроцессинга, один на обучение и инференс"""
+
+    image_size: int = IMAGE_SIZE
+    rotation: float = 15.0
+    flip: bool = False
+    mean: tuple = IMAGENET_MEAN
+    std: tuple = IMAGENET_STD
 
 
-def augment(image, rng):
-    """поворот, масштаб со сдвигом и яркость"""
+def augment(image, rng, rotation, flip):
+    """поворот, масштаб со сдвигом, яркость и отражение по флагу"""
+    if flip and rng.random() < 0.5:
+        image = image.transpose(Image.FLIP_LEFT_RIGHT)
+
     size = image.size[0]
     center = size / 2
-    angle = np.deg2rad(rng.uniform(-MAX_ROTATION_DEGREES, MAX_ROTATION_DEGREES))
+    angle = np.deg2rad(rng.uniform(-rotation, rotation))
     scale = rng.uniform(*SCALE_RANGE)
     shift_x, shift_y = rng.uniform(-SHIFT_PIXELS, SHIFT_PIXELS, size=2)
 
@@ -44,15 +51,18 @@ def augment(image, rng):
     return ImageEnhance.Brightness(image).enhance(rng.uniform(*BRIGHTNESS_RANGE))
 
 
-def preprocess(pixels, rng=None):
+def preprocess(pixels, rng=None, settings=None):
     """784 пикселя -> картинка chw float32"""
+    settings = settings or Preprocessing()
     array = np.asarray(pixels, dtype=np.uint8)
-    image = Image.fromarray(array.reshape(SOURCE_IMAGE_SIZE, SOURCE_IMAGE_SIZE))
+    image = Image.fromarray(array.reshape(28, 28))
     image = image.convert("RGB")
     if rng is not None:
-        image = augment(image, rng)
-    image = image.resize((IMAGE_SIZE, IMAGE_SIZE), Image.BILINEAR)
+        image = augment(image, rng, settings.rotation, settings.flip)
+    image = image.resize((settings.image_size, settings.image_size), Image.BILINEAR)
 
+    mean = np.asarray(settings.mean, dtype=np.float32)
+    std = np.asarray(settings.std, dtype=np.float32)
     array = np.asarray(image, dtype=np.float32) / 255.0
-    array = (array - MEAN) / STD
+    array = (array - mean) / std
     return array.transpose(2, 0, 1).copy()

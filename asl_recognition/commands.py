@@ -1,0 +1,37 @@
+"""CLI проекта"""
+
+import fire
+
+from asl_recognition.config import compose_config
+
+
+def download(*overrides):
+    """кладёт данные в raw_dir, при необходимости делает dvc pull"""
+    from asl_recognition.config import resolve_path
+    from asl_recognition.data.download import download_data
+
+    config = compose_config(list(overrides))
+    path = download_data(resolve_path(config.data.raw_dir))
+    print(path)
+    return str(path)
+
+
+def train(model="baseline", *overrides):
+    """обучает модель, режим: baseline или finetune"""
+    from asl_recognition.training.train import train as run_train
+
+    config = compose_config([f"model={model}", *overrides])
+    return run_train(config)
+
+
+def evaluate(checkpoint, *overrides):
+    """считает accuracy, f1 и матрицу ошибок на test"""
+    from asl_recognition.training.evaluate import evaluate as run_evaluate
+
+    config = compose_config(list(overrides))
+    return run_evaluate(config, checkpoint)
+
+
+def main():
+    """точка входа консольной команды asl"""
+    fire.Fire({"download": download, "train": train, "evaluate": evaluate})

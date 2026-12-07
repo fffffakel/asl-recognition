@@ -62,7 +62,15 @@ def seed_worker(worker_id):
 class SignDataModule(L.LightningDataModule):
     """train, val и test загрузчики"""
 
-    def __init__(self, data_dir=None, batch_size=32, num_workers=0, seed=42):
+    def __init__(
+        self,
+        data_dir=None,
+        batch_size=32,
+        num_workers=0,
+        seed=42,
+        validation_size=0.2,
+        settings=None,
+    ):
         super().__init__()
         self.data_dir = Path(
             data_dir or os.environ.get(DATA_DIR_ENV_VAR, DEFAULT_DATA_DIR)
@@ -70,18 +78,28 @@ class SignDataModule(L.LightningDataModule):
         self.batch_size = batch_size
         self.num_workers = num_workers
         self.seed = seed
+        self.validation_size = validation_size
+        self.settings = settings
 
     def setup(self, stage=None):
         if hasattr(self, "train_dataset"):
             return
         train_csv = self.data_dir / TRAIN_CSV_NAME
-        self.augmented = SignLanguageMNIST(train_csv, augment=True, seed=self.seed)
-        evaluation = SignLanguageMNIST(train_csv, seed=self.seed)
+        self.augmented = SignLanguageMNIST(
+            train_csv, augment=True, seed=self.seed, settings=self.settings
+        )
+        evaluation = SignLanguageMNIST(
+            train_csv, seed=self.seed, settings=self.settings
+        )
 
-        train_indices, val_indices = stratified_split(evaluation.labels, seed=self.seed)
+        train_indices, val_indices = stratified_split(
+            evaluation.labels, self.validation_size, self.seed
+        )
         self.train_dataset = Subset(self.augmented, train_indices)
         self.val_dataset = Subset(evaluation, val_indices)
-        self.test_dataset = SignLanguageMNIST(self.data_dir / TEST_CSV_NAME)
+        self.test_dataset = SignLanguageMNIST(
+            self.data_dir / TEST_CSV_NAME, settings=self.settings
+        )
 
     def _make_loader(self, dataset, shuffle=False):
         return DataLoader(

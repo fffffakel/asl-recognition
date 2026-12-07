@@ -1,41 +1,49 @@
 """обучение модели"""
 
 import time
-from pathlib import Path
 
 import lightning as L
 from lightning.pytorch.callbacks import ModelCheckpoint
 
+from asl_recognition.config import resolve_path
 from asl_recognition.data.datamodule import SignDataModule
 from asl_recognition.data.download import download_data
+from asl_recognition.data.transforms import Preprocessing
 from asl_recognition.models.lightning_module import SignClassifier
 from asl_recognition.models.resnet import trainable_parameters
 
-CHECKPOINTS_DIR = Path("artifacts/checkpoints")
 
+def train(config):
+    """обучает модель по конфигу, возвращает сведения о чекпоинте"""
+    data = config.data
+    model_config = config.model
+    training = config.training
 
-def train(
-    mode="baseline",
-    epochs=10,
-    batch_size=32,
-    lr=0.001,
-    num_workers=0,
-    seed=42,
-    data_dir=None,
-    limit_batches=1.0,
-):
-    """обучает модель, возвращает сведения о чекпоинте
+    L.seed_everything(training.seed, workers=True)
 
-    limit_batches меньше единицы обрезает эпоху, это нужно для быстрых проверок
-    """
-    L.seed_everything(seed, workers=True)
-    data = download_data(data_dir)
-    datamodule = SignDataModule(
-        data, batch_size=batch_size, num_workers=num_workers, seed=seed
+    settings = Preprocessing(
+        image_size=data.image_size,
+        rotation=data.rotation_degrees,
+        flip=data.horizontal_flip,
+        mean=tuple(data.mean),
+        std=tuple(data.std),
     )
-    model = SignClassifier(mode=mode, lr=lr)
+    datamodule = SignDataModule(
+        download_data(resolve_path(data.raw_dir)),
+        batch_size=data.batch_size,
+        num_workers=data.num_workers,
+        seed=training.seed,
+        validation_size=data.validation_size,
+        settings=settings,
+    )
+    model = SignClassifier(
+        num_classes=model_config.num_classes,
+        pretrained=model_config.pretrained,
+        trainable_layers=tuple(model_config.trainable_layers),
+        lr=training.learning_rate,
+    )
 
-    run_dir = CHECKPOINTS_DIR / mode
+    run_dir = resolve_path(training.checkpoint_dir) / model_config.mode
     checkpoint = ModelCheckpoint(
         dirpath=run_dir,
         filename="best",
@@ -44,13 +52,13 @@ def train(
         save_top_k=1,
     )
     trainer = L.Trainer(
-        max_epochs=epochs,
-        accelerator="auto",
-        deterministic=True,
+        max_epochs=training.max_epochs,
+        accelerator=training.accelerator,
+        deterministic=training.deterministic,
         default_root_dir=run_dir,
         callbacks=[checkpoint],
-        limit_train_batches=limit_batches,
-        limit_val_batches=limit_batches,
+        limit_train_batches=training.limit_train_batches,
+        limit_val_batches=training.limit_val_batches,
         logger=False,
     )
 
@@ -59,7 +67,7 @@ def train(
     seconds = time.perf_counter() - started
 
     result = {
-        "mode": mode,
+        "mode": model_config.mode,
         "checkpoint": str(checkpoint.best_model_path),
         "best_val_accuracy": float(checkpoint.best_model_score or 0.0),
         "trainable_parameters": sum(

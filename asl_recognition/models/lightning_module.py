@@ -12,12 +12,18 @@ from asl_recognition.models.resnet import build_model, trainable_parameters
 class SignClassifier(L.LightningModule):
     """crossentropy по logits, accuracy (micro) и f1 (macro)"""
 
-    def __init__(self, mode="baseline", lr=0.001, num_classes=NUM_CLASSES):
+    def __init__(
+        self,
+        num_classes=NUM_CLASSES,
+        pretrained=True,
+        trainable_layers=("fc",),
+        lr=0.001,
+    ):
         super().__init__()
         self.save_hyperparameters()
-        self.mode = mode
+        self.trainable_layers = tuple(trainable_layers)
         self.lr = lr
-        self.network = build_model(num_classes, mode)
+        self.network = build_model(num_classes, pretrained, self.trainable_layers)
         self.loss = nn.CrossEntropyLoss()
         for stage in ("train", "val", "test"):
             setattr(
@@ -37,12 +43,10 @@ class SignClassifier(L.LightningModule):
     def train(self, mode=True):
         """держит замороженные batchnorm в eval"""
         super().train(mode)
-        if self.mode != "full":
-            for module in self.network.modules():
-                if isinstance(module, nn.BatchNorm2d):
-                    frozen = not any(p.requires_grad for p in module.parameters())
-                    if frozen:
-                        module.eval()
+        for module in self.network.modules():
+            if isinstance(module, nn.BatchNorm2d):
+                if not any(p.requires_grad for p in module.parameters()):
+                    module.eval()
         return self
 
     def training_step(self, batch, batch_index):

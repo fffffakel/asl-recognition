@@ -60,20 +60,27 @@ download_data()
 export ASL_DATA_DIR=/путь/к/папке
 ```
 
-## Обучение
+## Команды
 
-Два режима: `baseline` — обучается только последний слой, `finetune` — ещё и
-`layer4`. Чекпоинты пишутся в `artifacts/checkpoints/<режим>/best.ckpt`.
-
-```bash
-uv run python -c "from asl_recognition.training.train import train; print(train(mode='baseline'))"
-```
-
-Оценка лучшего чекпоинта на официальном test:
+CLI ставится вместе с пакетом:
 
 ```bash
-uv run python -c "from asl_recognition.training.evaluate import evaluate; print(evaluate('artifacts/checkpoints/baseline/best.ckpt'))"
+uv run asl --help
+uv run asl download
+uv run asl train --model=baseline
+uv run asl train --model=finetune
+uv run asl evaluate --checkpoint=artifacts/checkpoints/baseline/best.ckpt
 ```
+
+Параметры лежат в `configs/`: группы `data`, `model`, `training`, `logging`.
+Любой параметр меняется override'ом, без правки кода:
+
+```bash
+uv run asl train --model=finetune training.max_epochs=2 training.learning_rate=0.0005
+```
+
+Чекпоинты пишутся в `artifacts/checkpoints/<mode>/best.ckpt`, выбор модели
+идёт по `val_accuracy`, официальный test используется только в `evaluate`.
 
 ## Стиль кода
 

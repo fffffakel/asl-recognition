@@ -1,0 +1,5 @@
+mode: baseline
+architecture: resnet18
+pretrained: true
+num_classes: 24
+trainable_layers: [fc]

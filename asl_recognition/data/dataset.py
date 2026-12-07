@@ -39,9 +39,10 @@ def read_csv(path):
 class SignLanguageMNIST(Dataset):
     """одна csv-выборка"""
 
-    def __init__(self, path, augment=False, seed=42):
+    def __init__(self, path, augment=False, seed=42, settings=None):
         self.pixels, self.labels = read_csv(path)
         self.augment = augment
+        self.settings = settings
         self.rng = np.random.default_rng(seed)
 
     def __len__(self):
@@ -49,5 +50,5 @@ class SignLanguageMNIST(Dataset):
 
     def __getitem__(self, index):
         rng = self.rng if self.augment else None
-        image = preprocess(self.pixels[index], rng)
+        image = preprocess(self.pixels[index], rng, self.settings)
         return torch.from_numpy(image), torch.tensor(self.labels[index])

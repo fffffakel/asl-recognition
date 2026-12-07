@@ -3,21 +3,37 @@
 import torch
 from torchmetrics import Accuracy, ConfusionMatrix, F1Score
 
+from asl_recognition.config import resolve_path
 from asl_recognition.constants import NUM_CLASSES
 from asl_recognition.data.datamodule import SignDataModule
 from asl_recognition.data.download import download_data
+from asl_recognition.data.transforms import Preprocessing
 from asl_recognition.models.lightning_module import SignClassifier
 
 
-def evaluate(checkpoint_path, batch_size=32, data_dir=None):
+def evaluate(config, checkpoint_path):
     """accuracy, macro f1 и матрица ошибок
 
     строки и столбцы матрицы идут в порядке constants.ALPHABET
     """
+    data = config.data
+    settings = Preprocessing(
+        image_size=data.image_size,
+        rotation=data.rotation_degrees,
+        flip=data.horizontal_flip,
+        mean=tuple(data.mean),
+        std=tuple(data.std),
+    )
+
     model = SignClassifier.load_from_checkpoint(checkpoint_path)
     model.eval()
 
-    datamodule = SignDataModule(download_data(data_dir), batch_size=batch_size)
+    datamodule = SignDataModule(
+        download_data(resolve_path(data.raw_dir)),
+        batch_size=data.batch_size,
+        validation_size=data.validation_size,
+        settings=settings,
+    )
     datamodule.setup()
 
     accuracy = Accuracy(task="multiclass", num_classes=NUM_CLASSES, average="micro")

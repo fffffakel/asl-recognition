@@ -1,0 +1,11 @@
+raw_dir: data/raw
+train_file: sign_mnist_train.csv
+test_file: sign_mnist_test.csv
+validation_size: 0.2
+image_size: 224
+batch_size: 32
+num_workers: 0
+rotation_degrees: 15.0
+horizontal_flip: false
+mean: [0.485, 0.456, 0.406]
+std: [0.229, 0.224, 0.225]

@@ -1,0 +1,6 @@
+defaults:
+  - data: sign_mnist
+  - model: baseline
+  - training: default
+  - logging: local
+  - _self_
