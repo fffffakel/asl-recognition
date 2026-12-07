@@ -1,4 +1,4 @@
-"""Датасет Sign Language MNIST: читает CSV и отдаёт картинку с меткой."""
+"""датасет sign language mnist"""
 
 import csv
 from pathlib import Path
@@ -14,7 +14,7 @@ PIXEL_COUNT = 784
 
 
 def read_csv(path):
-    """Читает один CSV и возвращает пиксели uint8 и метки 0..23."""
+    """читает csv, возвращает пиксели и метки"""
     with Path(path).open(newline="", encoding="utf-8") as file:
         rows = list(csv.reader(file))[1:]  # первая строка - заголовок
 
@@ -37,7 +37,7 @@ def read_csv(path):
 
 
 class SignLanguageMNIST(Dataset):
-    """Одна CSV-выборка; augment включает поворот для обучения."""
+    """одна csv-выборка"""
 
     def __init__(self, path, augment=False, seed=42):
         self.pixels, self.labels = read_csv(path)

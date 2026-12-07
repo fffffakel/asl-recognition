@@ -15,6 +15,7 @@ dependencies = [
     "numpy>=1.26",
     "pillow>=10.0",
     "torch>=2.4",
+    "torchvision>=0.29.2",
 ]
 
 [dependency-groups]
@@ -26,7 +27,12 @@ dev = [
 ]
 
 [tool.setuptools]
-packages = ["asl_recognition", "asl_recognition.data"]
+packages = [
+    "asl_recognition",
+    "asl_recognition.data",
+    "asl_recognition.models",
+    "asl_recognition.training",
+]
 
 [tool.black]
 line-length = 88

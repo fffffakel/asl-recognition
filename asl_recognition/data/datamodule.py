@@ -1,10 +1,11 @@
-"""Разбиение на train/val и LightningDataModule для Sign Language MNIST."""
+"""разбиение на train/val и datamodule"""
 
 import os
 from pathlib import Path
 
 import lightning as L
 import numpy as np
+import torch
 from torch.utils.data import DataLoader, Subset
 
 from asl_recognition.constants import (
@@ -18,12 +19,12 @@ from asl_recognition.data.dataset import SignLanguageMNIST
 
 
 def stratified_split(labels, val_fraction=0.2, seed=42):
-    """Делит индексы на train и val, сохраняя доли классов."""
+    """делит индексы на train/val по классам"""
     labels = np.asarray(labels)
     counts = np.bincount(labels, minlength=NUM_CLASSES)
 
-    # Сначала округляем вниз, потом отдаём остаток классам с большей дробью,
-    # чтобы в val попало ровно val_fraction от всех данных.
+    # сначала округляем вниз, потом отдаём остаток классам с большей дробью,
+    # чтобы в val попало ровно val_fraction от всех данных
     exact = counts * val_fraction
     val_counts = np.floor(exact).astype(int)
     missing = round(labels.size * val_fraction) - int(val_counts.sum())
@@ -43,8 +44,23 @@ def stratified_split(labels, val_fraction=0.2, seed=42):
     return np.sort(np.concatenate(train_indices)), np.sort(np.concatenate(val_indices))
 
 
+def seed_worker(worker_id):
+    """свой rng каждому воркеру
+
+    функция на уровне модуля: на windows dataloader стартует воркеры через
+    spawn и не умеет паковать локальные функции
+    """
+    info = torch.utils.data.get_worker_info()
+    if info is None:
+        return
+    dataset = info.dataset
+    if isinstance(dataset, Subset):
+        dataset = dataset.dataset
+    dataset.rng = np.random.default_rng(torch.initial_seed() % 2**32)
+
+
 class SignDataModule(L.LightningDataModule):
-    """Отдаёт train, val и test загрузчики."""
+    """train, val и test загрузчики"""
 
     def __init__(self, data_dir=None, batch_size=32, num_workers=0, seed=42):
         super().__init__()
@@ -68,9 +84,6 @@ class SignDataModule(L.LightningDataModule):
         self.test_dataset = SignLanguageMNIST(self.data_dir / TEST_CSV_NAME)
 
     def _make_loader(self, dataset, shuffle=False):
-        def seed_worker(worker_id):
-            self.augmented.rng = np.random.default_rng(self.seed + worker_id)
-
         return DataLoader(
             dataset,
             batch_size=self.batch_size,

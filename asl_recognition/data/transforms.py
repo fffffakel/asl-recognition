@@ -1,4 +1,4 @@
-"""Подготовка картинки, общая для обучения, проверки и инференса."""
+"""подготовка картинки"""
 
 import numpy as np
 from PIL import Image, ImageEnhance
@@ -10,7 +10,7 @@ from asl_recognition.constants import (
     SOURCE_IMAGE_SIZE,
 )
 
-# Аугментации: то, чем реальные фотографии жестов отличаются друг от друга.
+# аугментации: то, чем реальные фото жестов отличаются друг от друга
 MAX_ROTATION_DEGREES = 15.0
 SCALE_RANGE = (0.9, 1.1)
 SHIFT_PIXELS = 2.0
@@ -21,11 +21,7 @@ STD = np.asarray(IMAGENET_STD, dtype=np.float32)
 
 
 def augment(image, rng):
-    """Поворот, масштаб со сдвигом и яркость.
-
-    Поворот и масштаб делаются одним аффинным преобразованием, чтобы картинка
-    не размывалась дважды.
-    """
+    """поворот, масштаб со сдвигом и яркость"""
     size = image.size[0]
     center = size / 2
     angle = np.deg2rad(rng.uniform(-MAX_ROTATION_DEGREES, MAX_ROTATION_DEGREES))
@@ -49,11 +45,7 @@ def augment(image, rng):
 
 
 def preprocess(pixels, rng=None):
-    """784 пикселя -> картинка CHW float32.
-
-    Аугментации включаются только при переданном rng, поэтому проверка и
-    инференс остаются без случайности.
-    """
+    """784 пикселя -> картинка chw float32"""
     array = np.asarray(pixels, dtype=np.uint8)
     image = Image.fromarray(array.reshape(SOURCE_IMAGE_SIZE, SOURCE_IMAGE_SIZE))
     image = image.convert("RGB")
