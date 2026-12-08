@@ -115,7 +115,7 @@ def save_plots(history, directory):
     lines = [",".join(keys)]
     lines += [",".join(str(row[key]) for key in keys) for row in history]
     csv_path = directory / "metrics.csv"
-    csv_path.write_text("\n".join(lines), encoding="utf-8")
+    csv_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return paths + [csv_path]
 
 
