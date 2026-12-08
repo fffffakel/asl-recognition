@@ -115,6 +115,20 @@ uv run mlflow server --host 127.0.0.1 --port 8080 --backend-store-uri sqlite:///
 
 Чекпоинты версионируются DVC, получить их: `uv run dvc pull artifacts/checkpoints.dvc`.
 
+### Экспорт в ONNX
+
+```bash
+uv run asl export --model=finetune
+uv run asl export --model=baseline checkpoint=artifacts/checkpoints/baseline/<run_id>/best.ckpt
+```
+
+Без `checkpoint` берётся самый свежий чекпоинт режима. Результат —
+`artifacts/onnx/model.onnx` и `metadata.json` рядом с ним (алфавит, размер входа,
+mean/std, режим, исходный чекпоинт, opset). После экспорта сразу проверяются
+`onnx.checker` и совпадение logits с PyTorch на реальных примерах для батчей
+1, 4 и 8 (допуск atol=1e-4, rtol=1e-3). Артефакт версионируется DVC:
+`uv run dvc pull artifacts/onnx.dvc`.
+
 ## Стиль кода
 
 Проверки висят на pre-commit:

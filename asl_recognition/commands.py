@@ -32,6 +32,21 @@ def evaluate(checkpoint, run_id=None, *overrides):
     return run_evaluate(config, checkpoint, run_id)
 
 
+def export(model="finetune", checkpoint=None, *overrides):
+    """экспортирует чекпоинт в onnx"""
+    from asl_recognition.production.export_onnx import export_onnx
+
+    config = compose_config([f"model={model}", *overrides])
+    return export_onnx(config, checkpoint)
+
+
 def main():
     """точка входа консольной команды asl"""
-    fire.Fire({"download": download, "train": train, "evaluate": evaluate})
+    fire.Fire(
+        {
+            "download": download,
+            "train": train,
+            "evaluate": evaluate,
+            "export": export,
+        }
+    )

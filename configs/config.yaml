@@ -3,4 +3,5 @@ defaults:
   - model: baseline
   - training: default
   - logging: mlflow
+  - production: default
   - _self_
