@@ -1,6 +1,7 @@
 """логирование эксперимента: git и графики"""
 
 import subprocess
+import time
 import urllib.request
 from pathlib import Path
 
@@ -40,6 +41,34 @@ def git_info():
         return commit.stdout.strip(), bool(status.stdout.strip())
     except (OSError, subprocess.CalledProcessError):
         return "unknown", None
+
+
+class EpochProgress(L.Callback):
+    """печатает строку после каждой эпохи
+
+    проще, чем rich-бар: строка без служебных символов попадает и в консоль,
+    и в файл лога
+    """
+
+    def __init__(self, epochs):
+        self.epochs = epochs
+        self.started = time.perf_counter()
+
+    def on_train_epoch_end(self, trainer, pl_module):
+        metrics = trainer.callback_metrics
+        done = trainer.current_epoch + 1
+        spent = time.perf_counter() - self.started
+        left = spent / done * (self.epochs - done)
+        print(
+            f"epoch {done}/{self.epochs} "
+            f"train loss {float(metrics.get('train_loss', 'nan')):.4f} "
+            f"acc {float(metrics.get('train_accuracy', 'nan')):.4f} | "
+            f"val loss {float(metrics.get('val_loss', 'nan')):.4f} "
+            f"acc {float(metrics.get('val_accuracy', 'nan')):.4f} "
+            f"f1 {float(metrics.get('val_f1', 'nan')):.4f} | "
+            f"{spent / 60:.1f} мин, осталось ~{left / 60:.1f} мин",
+            flush=True,
+        )
 
 
 class MetricsHistory(L.Callback):

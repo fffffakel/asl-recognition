@@ -18,6 +18,7 @@ from asl_recognition.data.transforms import Preprocessing
 from asl_recognition.models.lightning_module import SignClassifier
 from asl_recognition.models.resnet import trainable_parameters
 from asl_recognition.training.logging import (
+    EpochProgress,
     MetricsHistory,
     ensure_server,
     git_info,
@@ -78,7 +79,7 @@ def train(config):
         max_epochs=training.max_epochs,
         accelerator=training.accelerator,
         deterministic=training.deterministic,
-        callbacks=[checkpoint, history],
+        callbacks=[checkpoint, history, EpochProgress(training.max_epochs)],
         limit_train_batches=training.limit_train_batches,
         limit_val_batches=training.limit_val_batches,
         logger=logger,
