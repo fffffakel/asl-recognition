@@ -39,6 +39,7 @@ dev = [
 packages = [
     "asl_recognition",
     "asl_recognition.data",
+    "asl_recognition.inference",
     "asl_recognition.models",
     "asl_recognition.production",
     "asl_recognition.training",

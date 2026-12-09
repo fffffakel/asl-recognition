@@ -44,6 +44,15 @@ def augment(image, rng, settings):
     return ImageEnhance.Brightness(image).enhance(rng.uniform(0.8, 1.2))
 
 
+def normalize(image, settings):
+    """resize, /255 и нормализация в chw float32"""
+    image = image.resize((settings.image_size, settings.image_size), Image.BILINEAR)
+    mean = np.asarray(settings.mean, dtype=np.float32)
+    std = np.asarray(settings.std, dtype=np.float32)
+    array = (np.asarray(image, dtype=np.float32) / 255.0 - mean) / std
+    return array.transpose(2, 0, 1).copy()
+
+
 def preprocess(pixels, rng=None, settings=None):
     """784 пикселя -> картинка chw float32"""
     settings = settings or Preprocessing()
@@ -51,9 +60,4 @@ def preprocess(pixels, rng=None, settings=None):
     image = Image.fromarray(array).convert("RGB")
     if rng is not None:
         image = augment(image, rng, settings)
-    image = image.resize((settings.image_size, settings.image_size), Image.BILINEAR)
-
-    mean = np.asarray(settings.mean, dtype=np.float32)
-    std = np.asarray(settings.std, dtype=np.float32)
-    array = (np.asarray(image, dtype=np.float32) / 255.0 - mean) / std
-    return array.transpose(2, 0, 1).copy()
+    return normalize(image, settings)

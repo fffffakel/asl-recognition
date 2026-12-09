@@ -40,6 +40,16 @@ def export(model="finetune", checkpoint=None, *overrides):
     return export_onnx(config, checkpoint)
 
 
+def infer(image, model="finetune", *overrides):
+    """буква и вероятность для изображения"""
+    from asl_recognition.inference.predict import predict
+
+    config = compose_config([f"model={model}", *overrides])
+    letter, probability = predict(image, config)
+    print(f"{letter} {probability:.4f}")
+    return {"letter": letter, "probability": probability}
+
+
 def main():
     """точка входа консольной команды asl"""
     fire.Fire(
@@ -48,5 +58,6 @@ def main():
             "train": train,
             "evaluate": evaluate,
             "export": export,
+            "infer": infer,
         }
     )

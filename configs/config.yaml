@@ -4,4 +4,5 @@ defaults:
   - training: default
   - logging: mlflow
   - production: default
+  - inference: default
   - _self_

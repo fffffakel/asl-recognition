@@ -1,0 +1,6 @@
+outs:
+- md5: 45ad43cd12e687a047203362306e3f7c.dir
+  size: 609
+  nfiles: 1
+  hash: md5
+  path: examples
