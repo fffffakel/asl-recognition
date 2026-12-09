@@ -3,23 +3,35 @@
 Распознавание статических букв американского жестового языка (ASL) по датасету
 Sign Language MNIST. Учебный проект по курсу ML System Design.
 
-## Что нужно
+## О проекте
 
-- Python 3.11
-- [uv](https://docs.astral.sh/uv/)
-- Node.js с Prettier: `npm install -g prettier@3.1.0`
+На вход модель получает изображение кисти, на выходе — буква алфавита
+`ABCDEFGHIKLMNOPQRSTUVWXY` и вероятность. В датасете нет букв J и Z: это
+динамические жесты, для статических картинок они не определены.
+
+- датасет: Sign Language MNIST, 27455 примеров train и 7172 test, 24 класса;
+- вход модели: одна картинка 28×28 в градациях серого, приводится к 224×224 RGB;
+- выход: 24 логита, затем softmax и буква;
+- метрики: accuracy (micro) и macro F1, модель выбирается по validation;
+- модели: ResNet18 с весами ImageNet; `baseline` обучает только последний слой,
+  `finetune` — `layer4` и последний слой;
+- стек: PyTorch Lightning, Hydra, DVC, MLflow, ONNX, uv.
+
+Ссылки: [датасет](https://www.kaggle.com/datasets/datamunge/sign-language-mnist),
+[PyTorch](https://pytorch.org/), [Lightning](https://lightning.ai/),
+[Hydra](https://hydra.cc/), [DVC](https://dvc.org/),
+[MLflow](https://mlflow.org/), [ONNX](https://onnx.ai/),
+[uv](https://docs.astral.sh/uv/).
 
 ## Установка
+
+Нужны Python 3.11, [uv](https://docs.astral.sh/uv/) и Node.js с Prettier
+(`npm install -g prettier@3.1.0`).
 
 ```bash
 git clone https://github.com/fffffakel/asl-recognition.git
 cd asl-recognition
 uv sync --locked
-```
-
-Проверка, что пакет импортируется:
-
-```bash
 uv run python -c "import asl_recognition"
 ```
 
@@ -31,49 +43,36 @@ uv run python -c "import asl_recognition"
 - `sign_mnist_train.csv` — 27455 строк
 - `sign_mnist_test.csv` — 7172 строки
 
-Для доступа нужны ключи R2, их выдаёт владелец бакета. Проще всего задать их
-переменными окружения, DVC подхватит сам:
+Для доступа нужны ключи R2, их выдаёт владелец бакета:
 
 ```bash
 export AWS_ACCESS_KEY_ID=...
 export AWS_SECRET_ACCESS_KEY=...
-```
-
-Забрать данные:
-
-```bash
 uv run dvc pull
 ```
 
-Файлы появятся в `data/raw/`. Если доступа к remote нет, скачайте датасет
-с Kaggle и положите оба CSV в `data/raw/`. Тот же результат из кода:
-
-```python
-from asl_recognition.data.download import download_data
-
-download_data()
-```
-
-Другая папка с данными задаётся переменной `ASL_DATA_DIR`:
+Файлы появятся в `data/raw/`. Пример изображения и веса модели тоже под DVC:
 
 ```bash
-export ASL_DATA_DIR=/путь/к/папке
+uv run dvc pull data/examples.dvc
+uv run dvc pull artifacts/checkpoints.dvc
 ```
 
-## Команды
+Если доступа к remote нет, скачайте датасет с Kaggle и положите оба CSV в
+`data/raw/`. Тот же путь из кода — `asl_recognition.data.download.download_data()`.
+Другая папка задаётся переменной `ASL_DATA_DIR`.
 
-CLI ставится вместе с пакетом:
+## Обучение
 
 ```bash
-uv run asl --help
 uv run asl download
 uv run asl train --model=baseline
 uv run asl train --model=finetune
-uv run asl evaluate --checkpoint=artifacts/checkpoints/baseline/<run_id>/best.ckpt
+uv run asl evaluate --checkpoint=artifacts/checkpoints/finetune/<run_id>/best.ckpt
 ```
 
-Параметры лежат в `configs/`: группы `data`, `model`, `training`, `logging`.
-Любой параметр меняется override'ом, без правки кода:
+Параметры лежат в `configs/`, группы `data`, `model`, `training`, `logging`,
+`production`, `inference`. Любой параметр меняется override'ом, без правки кода:
 
 ```bash
 uv run asl train --model=finetune training.max_epochs=2 training.learning_rate=0.0005
@@ -82,9 +81,7 @@ uv run asl train --model=finetune training.max_epochs=2 training.learning_rate=0
 Каждый запуск пишет в свою папку `artifacts/checkpoints/<mode>/<run_id>/best.ckpt`,
 поэтому старые чекпоинты не теряются, а путь совпадает с run id в MLflow.
 Выбор модели идёт по `val_accuracy`, официальный test — только в `evaluate`.
-
-Данные берутся из `data/raw` или из `ASL_DATA_DIR`, если переменная задана;
-относительный `raw_dir` в конфиге считается от корня проекта.
+Данные берутся из `data/raw` или из `ASL_DATA_DIR`.
 
 ## Логирование
 
@@ -97,11 +94,10 @@ uv run mlflow server --host 127.0.0.1 --port 8080 --backend-store-uri sqlite:///
 Адрес берётся из `configs/logging/mlflow.yaml`. Если сервер не отвечает, `asl train`
 завершается ошибкой и не подменяет remote лог локальным хранилищем.
 
-После обучения в UI видны метрики по эпохам, параметры конфига, git-коммит,
-признак изменённого дерева и три графика: `loss`, `accuracy`, `macro f1`.
-Графики и `metrics.csv` лежат в `plots/<mode>/<run_id>/` и хранятся в Git.
-
-Оценка на test пишется в отдельный run и не смешивается с валидацией.
+В UI видны метрики по эпохам, параметры конфига, git-коммит, признак изменённого
+дерева и три графика: `loss`, `accuracy`, `macro f1`. Графики и `metrics.csv`
+лежат в `plots/<mode>/<run_id>/` и хранятся в Git. Оценка на test пишется в
+отдельный run и не смешивается с валидацией.
 
 ## Результаты
 
@@ -110,12 +106,10 @@ uv run mlflow server --host 127.0.0.1 --port 8080 --backend-store-uri sqlite:///
 | baseline | 0.7592       | 0.7131        | 0.7056        | 72 мин   | 12 312               |
 | finetune | **0.9902**   | **0.9808**    | **0.9785**    | 77 мин   | 8 406 040            |
 
-Для следующих этапов выбран finetune: он лучше по validation, test показан только
-в отчёте. Подробности и оговорки про дубликаты в датасете — `plots/comparison.md`.
+Для дальнейших этапов выбран finetune: он лучше по validation, test показан только
+для отчёта. Подробности — `plots/comparison.md`.
 
-Чекпоинты версионируются DVC, получить их: `uv run dvc pull artifacts/checkpoints.dvc`.
-
-### Экспорт в ONNX
+## Подготовка к продакшену
 
 ```bash
 uv run asl export --model=finetune
@@ -124,7 +118,7 @@ uv run asl export --model=baseline checkpoint=artifacts/checkpoints/baseline/<ru
 
 Без `checkpoint` берётся самый свежий чекпоинт режима. Результат —
 `artifacts/onnx/model.onnx` и `metadata.json` рядом с ним (алфавит, размер входа,
-mean/std, режим, исходный чекпоинт, opset). После экспорта сразу проверяются
+mean/std, режим, исходный чекпоинт, opset). Сразу после экспорта проверяются
 `onnx.checker` и совпадение logits с PyTorch на реальных примерах для батчей
 1, 4 и 8 (допуск atol=1e-4, rtol=1e-3). Артефакт версионируется DVC:
 `uv run dvc pull artifacts/onnx.dvc`.
@@ -136,17 +130,30 @@ uv run asl infer --image=data/examples/hand.png --model=finetune
 # G 0.9726
 ```
 
-Пример изображения лежит в `data/examples/hand.png` под DVC. Принимаются PNG и
-JPEG с уже выделенной рукой в условиях, близких к датасету. Модель не знает J и Z
-(их нет в датасете) и не работает с видео и произвольными сценами.
-
+Принимаются PNG и JPEG с уже выделенной рукой в условиях, близких к датасету.
 Картинка обрабатывается тем же препроцессингом, что при оценке. Инференс не
 импортирует torch и lightning — только numpy, Pillow и ONNX Runtime. Если модели
 нет на диске, она подтягивается DVC.
 
-## Стиль кода
+## Ограничения
 
-Проверки висят на pre-commit:
+- В датасете есть точные дубликаты: 256 картинок совпадают между train и test и
+  256 между train и val, поэтому метрики завышены относительно новых данных.
+- Модель не знает J и Z и не работает с видео и произвольными сценами.
+- Обучение шло на CPU: 72 минуты baseline и 77 минут finetune.
+- Domain shift: фотографии с другим фоном, освещением и масштабом руки могут
+  распознаваться хуже, чем примеры из датасета.
+
+## Если что-то не работает
+
+- `MLflow недоступен по http://127.0.0.1:8080` — сервер не запущен, команда в
+  разделе «Логирование», запускать нужно в отдельном терминале.
+- `dvc pull` не проходит авторизацию — не заданы `AWS_ACCESS_KEY_ID` и
+  `AWS_SECRET_ACCESS_KEY` для R2.
+- Первый запуск обучения качает веса ResNet18 (~45 МБ) с download.pytorch.org.
+- `num_workers > 0` на Windows подвешивает завершение процесса, используйте 0.
+
+## Стиль кода
 
 ```bash
 uv run pre-commit install
