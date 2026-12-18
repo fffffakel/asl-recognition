@@ -1,4 +1,4 @@
-"""lightning-модуль классификатора"""
+"""модель для обучения"""
 
 import lightning as L
 import torch
@@ -10,7 +10,7 @@ from asl_recognition.models.resnet import build_model, trainable_parameters
 
 
 class SignClassifier(L.LightningModule):
-    """crossentropy по logits, accuracy (micro) и f1 (macro)"""
+    """сеть, функция потерь, метрики и оптимизатор"""
 
     def __init__(
         self,
@@ -36,7 +36,7 @@ class SignClassifier(L.LightningModule):
         return self.network(images)
 
     def train(self, mode=True):
-        """держит замороженные batchnorm в eval"""
+        """оставляет замороженные batchnorm в режиме eval"""
         super().train(mode)
         for module in self.network.modules():
             if isinstance(module, nn.BatchNorm2d):
@@ -54,10 +54,6 @@ class SignClassifier(L.LightningModule):
         self._step(batch, "test")
 
     def _step(self, batch, stage):
-        """метрики обновляются на батче, а в лог уходит сам объект метрики
-
-        так lightning считает значение по всей эпохе, а не среднее по батчам
-        """
         images, labels = batch
         logits = self(images)
         loss = self.loss(logits, labels)

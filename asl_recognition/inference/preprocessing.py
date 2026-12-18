@@ -1,7 +1,4 @@
-"""подготовка изображения для инференса
-
-используется та же нормализация, что при оценке, torch не нужен
-"""
+"""подготовка картинки для модели"""
 
 from pathlib import Path
 
@@ -12,7 +9,7 @@ from asl_recognition.data.transforms import Preprocessing, normalize
 
 
 def settings_from_metadata(metadata):
-    """контракт препроцессинга из metadata.json"""
+    """берёт настройки обработки из metadata.json"""
     return Preprocessing(
         image_size=metadata["image_size"],
         rotation=0.0,
@@ -23,7 +20,7 @@ def settings_from_metadata(metadata):
 
 
 def load_image(path, settings):
-    """png или jpeg -> батч из одного примера, float32 chw"""
+    """читает картинку и готовит её для модели"""
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"нет файла: {path}")

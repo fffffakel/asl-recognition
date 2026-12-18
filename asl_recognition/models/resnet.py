@@ -1,4 +1,4 @@
-"""resnet18 под 24 класса"""
+"""сеть resnet18"""
 
 import torch.nn as nn
 from torchvision.models import ResNet18_Weights, resnet18
@@ -7,7 +7,7 @@ from asl_recognition.constants import NUM_CLASSES
 
 
 def build_model(num_classes=NUM_CLASSES, pretrained=True, trainable_layers=("fc",)):
-    """resnet18 с весами imagenet, обучаются только указанные слои"""
+    """собирает resnet18 и выбирает обучаемые слои"""
     weights = ResNet18_Weights.DEFAULT if pretrained else None
     model = resnet18(weights=weights)
     model.fc = nn.Linear(model.fc.in_features, num_classes)
@@ -24,5 +24,5 @@ def build_model(num_classes=NUM_CLASSES, pretrained=True, trainable_layers=("fc"
 
 
 def trainable_parameters(model):
-    """обучаемые параметры"""
+    """список параметров, которые обучаются"""
     return [parameter for parameter in model.parameters() if parameter.requires_grad]

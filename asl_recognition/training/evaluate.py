@@ -1,4 +1,4 @@
-"""оценка на test"""
+"""проверка модели на test"""
 
 from pathlib import Path
 
@@ -16,11 +16,7 @@ from asl_recognition.training.logging import ensure_server, save_confusion
 
 
 def evaluate(config, checkpoint_path, run_id=None):
-    """accuracy, macro f1 и матрица ошибок
-
-    test-метрики пишутся в отдельный run, чтобы не смешиваться с validation;
-    строки и столбцы матрицы идут в порядке constants.ALPHABET
-    """
+    """считает метрики на test и пишет их в mlflow"""
     data = config.data
     settings = Preprocessing(
         image_size=data.image_size,

@@ -1,4 +1,4 @@
-"""получение данных через dvc"""
+"""скачивание данных"""
 
 import os
 import subprocess
@@ -16,13 +16,13 @@ KAGGLE_URL = "https://www.kaggle.com/datasets/datamunge/sign-language-mnist"
 
 
 def files_present(raw_dir):
-    """оба csv на месте и не пустые"""
+    """проверяет, что файлы на месте"""
     paths = [raw_dir / TRAIN_CSV_NAME, raw_dir / TEST_CSV_NAME]
     return all(path.exists() and path.stat().st_size > 0 for path in paths)
 
 
 def download_data(data_dir=None):
-    """папка с csv, при необходимости тянет из dvc"""
+    """возвращает папку с данными"""
     raw_dir = Path(data_dir or os.environ.get(DATA_DIR_ENV_VAR, DEFAULT_DATA_DIR))
     if files_present(raw_dir):
         return raw_dir

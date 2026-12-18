@@ -1,7 +1,4 @@
-"""предсказание по изображению
-
-модуль не импортирует torch и lightning: только numpy, pillow, onnxruntime
-"""
+"""предсказание буквы"""
 
 import json
 import subprocess
@@ -16,7 +13,7 @@ from asl_recognition.inference.preprocessing import load_image, settings_from_me
 
 
 def ensure_model(config):
-    """файлы модели на месте или подтягиваются из dvc"""
+    """находит файлы модели"""
     onnx_path = resolve_path(config.inference.model_path)
     metadata_path = resolve_path(config.inference.metadata_path)
 
@@ -39,7 +36,7 @@ def ensure_model(config):
 
 
 def predict(image_path, config):
-    """буква и вероятность для одной картинки"""
+    """предсказывает букву по картинке"""
     onnx_path, metadata = ensure_model(config)
     session = onnxruntime.InferenceSession(
         str(onnx_path), providers=list(config.inference.providers)
@@ -55,6 +52,6 @@ def predict(image_path, config):
 
 
 def repository_ready(config):
-    """проверка, что файлы модели есть на диске"""
+    """проверяет, что модель есть на диске"""
     onnx_path = resolve_path(config.inference.model_path)
     return Path(onnx_path).exists()

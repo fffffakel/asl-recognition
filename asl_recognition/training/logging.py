@@ -1,4 +1,4 @@
-"""логирование эксперимента: git и графики"""
+"""логи, графики и mlflow"""
 
 import subprocess
 import time
@@ -13,14 +13,14 @@ matplotlib.use("Agg")
 
 
 def pyplot():
-    """pyplot импортируется после выбора backend"""
+    """импортирует pyplot"""
     from matplotlib import pyplot
 
     return pyplot
 
 
 def ensure_server(tracking_uri):
-    """понятная ошибка, если mlflow не запущен"""
+    """проверяет, что mlflow запущен"""
     try:
         with urllib.request.urlopen(f"{tracking_uri}/health", timeout=3):
             return
@@ -32,7 +32,7 @@ def ensure_server(tracking_uri):
 
 
 def git_info():
-    """хэш коммита и признак грязного дерева"""
+    """возвращает коммит и наличие изменений"""
     try:
         command = ["git", "rev-parse", "HEAD"]
         commit = subprocess.run(command, capture_output=True, text=True, check=True)
@@ -44,11 +44,7 @@ def git_info():
 
 
 class EpochProgress(L.Callback):
-    """печатает строку после каждой эпохи
-
-    проще, чем rich-бар: строка без служебных символов попадает и в консоль,
-    и в файл лога
-    """
+    """печатает прогресс после каждой эпохи"""
 
     def __init__(self, epochs):
         self.epochs = epochs
@@ -72,7 +68,7 @@ class EpochProgress(L.Callback):
 
 
 class MetricsHistory(L.Callback):
-    """копирует метрики по эпохам"""
+    """хранит метрики по эпохам"""
 
     def __init__(self):
         self.history = []
@@ -88,7 +84,7 @@ class MetricsHistory(L.Callback):
 
 
 def save_plots(history, directory):
-    """loss.png, accuracy.png, macro_f1.png и metrics.csv"""
+    """строит графики метрик"""
     if not history:
         raise RuntimeError("нет метрик, графики не построить")
     plt = pyplot()
@@ -120,7 +116,7 @@ def save_plots(history, directory):
 
 
 def save_confusion(matrix, path):
-    """картинка матрицы ошибок"""
+    """рисует матрицу ошибок"""
     plt = pyplot()
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

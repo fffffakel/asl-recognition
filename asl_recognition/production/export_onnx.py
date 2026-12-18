@@ -1,4 +1,4 @@
-"""экспорт чекпоинта в onnx"""
+"""сохранение модели в onnx"""
 
 import json
 from pathlib import Path
@@ -15,7 +15,7 @@ TOLERANCE = {"atol": 1e-4, "rtol": 1e-3}
 
 
 def latest_checkpoint(mode, checkpoint_dir="artifacts/checkpoints"):
-    """самый свежий best.ckpt выбранного режима"""
+    """находит последний чекпоинт"""
     paths = sorted(
         resolve_path(checkpoint_dir).glob(f"{mode}/*/best.ckpt"),
         key=lambda path: path.stat().st_mtime,
@@ -26,7 +26,7 @@ def latest_checkpoint(mode, checkpoint_dir="artifacts/checkpoints"):
 
 
 def load_model(checkpoint_path):
-    """чекпоинт без повторной загрузки весов imagenet"""
+    """загружает модель из чекпоинта"""
     model = SignClassifier.load_from_checkpoint(
         checkpoint_path, pretrained=False, map_location="cpu"
     )
@@ -34,7 +34,7 @@ def load_model(checkpoint_path):
 
 
 def sample_images(config, count=8):
-    """реальные примеры из официального test"""
+    """берёт примеры из test"""
     data = config.data
     settings = Preprocessing(
         image_size=data.image_size, mean=tuple(data.mean), std=tuple(data.std)
@@ -46,7 +46,7 @@ def sample_images(config, count=8):
 
 
 def check_onnx(onnx_path, model, images, batch_sizes=(1, 4, 8)):
-    """onnx.checker и сравнение logits с pytorch"""
+    """проверяет onnx и сравнивает результат с pytorch"""
     import numpy as np
     import onnx
     import onnxruntime
@@ -74,7 +74,7 @@ def check_onnx(onnx_path, model, images, batch_sizes=(1, 4, 8)):
 
 
 def export_onnx(config, checkpoint_path=None, batch_size=1):
-    """экспортирует logits в onnx и проверяет parity"""
+    """сохраняет модель в onnx"""
     production = config.production
     mode = config.model.mode
     checkpoint = Path(checkpoint_path) if checkpoint_path else latest_checkpoint(mode)

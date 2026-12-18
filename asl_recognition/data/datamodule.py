@@ -1,4 +1,4 @@
-"""разбиение на train/val и datamodule"""
+"""данные для обучения"""
 
 import os
 from pathlib import Path
@@ -18,7 +18,7 @@ from asl_recognition.data.dataset import SignLanguageMNIST
 
 
 def stratified_split(labels, val_fraction=0.2, seed=42):
-    """делит индексы на train/val по классам"""
+    """делит индексы на train и val"""
     labels = np.asarray(labels)
     counts = np.bincount(labels, minlength=NUM_CLASSES)
     exact = counts * val_fraction
@@ -42,7 +42,7 @@ def stratified_split(labels, val_fraction=0.2, seed=42):
 
 
 class SignDataModule(L.LightningDataModule):
-    """train, val и test загрузчики"""
+    """загрузчики train, val и test"""
 
     def __init__(
         self,

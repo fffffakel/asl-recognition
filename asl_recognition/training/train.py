@@ -1,4 +1,4 @@
-"""обучение модели"""
+"""обучение"""
 
 import json
 import platform
@@ -27,7 +27,7 @@ from asl_recognition.training.logging import (
 
 
 def train(config):
-    """обучает модель по конфигу и пишет run в mlflow"""
+    """обучает модель и пишет результаты в mlflow"""
     data, model_config, training = config.data, config.model, config.training
     L.seed_everything(training.seed, workers=True)
 

@@ -1,4 +1,4 @@
-"""подготовка картинки"""
+"""обработка картинки"""
 
 from dataclasses import dataclass
 
@@ -10,7 +10,7 @@ from asl_recognition.constants import IMAGE_SIZE, IMAGENET_MEAN, IMAGENET_STD
 
 @dataclass(frozen=True)
 class Preprocessing:
-    """контракт препроцессинга, один на обучение и инференс"""
+    """настройки обработки картинки, одни и те же при обучении и инференсе"""
 
     image_size: int = IMAGE_SIZE
     rotation: float = 15.0
@@ -20,7 +20,7 @@ class Preprocessing:
 
 
 def augment(image, rng, settings):
-    """поворот, масштаб, сдвиг, яркость и отражение по флагу"""
+    """случайно поворачивает, сдвигает и меняет яркость картинки"""
     if settings.flip and rng.random() < 0.5:
         image = image.transpose(Image.FLIP_LEFT_RIGHT)
 
@@ -45,7 +45,7 @@ def augment(image, rng, settings):
 
 
 def normalize(image, settings):
-    """resize, /255 и нормализация в chw float32"""
+    """меняет размер и нормализует картинку"""
     image = image.resize((settings.image_size, settings.image_size), Image.BILINEAR)
     mean = np.asarray(settings.mean, dtype=np.float32)
     std = np.asarray(settings.std, dtype=np.float32)
@@ -54,7 +54,7 @@ def normalize(image, settings):
 
 
 def preprocess(pixels, rng=None, settings=None):
-    """784 пикселя -> картинка chw float32"""
+    """делает из 784 пикселей картинку для модели"""
     settings = settings or Preprocessing()
     array = np.asarray(pixels, dtype=np.uint8).reshape(28, 28)
     image = Image.fromarray(array).convert("RGB")

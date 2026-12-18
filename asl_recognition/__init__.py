@@ -1,3 +1,3 @@
-"""ASL recognition project package."""
+"""распознавание жестов"""
 
 __version__ = "0.1.0"
