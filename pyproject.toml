@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -35,15 +35,9 @@ dev = [
     "pre-commit==3.8.0",
 ]
 
-[tool.setuptools]
-packages = [
-    "asl_recognition",
-    "asl_recognition.data",
-    "asl_recognition.inference",
-    "asl_recognition.models",
-    "asl_recognition.production",
-    "asl_recognition.training",
-]
+[tool.setuptools.packages.find]
+include = ["asl_recognition*"]
+namespaces = true
 
 [tool.black]
 line-length = 88

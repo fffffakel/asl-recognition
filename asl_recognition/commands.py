@@ -11,7 +11,11 @@ def download(*overrides):
     from asl_recognition.data.download import download_data
 
     config = compose_config(list(overrides))
-    path = download_data(resolve_data_dir(config.data.raw_dir))
+    path = download_data(
+        resolve_data_dir(config.data.raw_dir),
+        config.data.train_file,
+        config.data.test_file,
+    )
     print(path)
     return str(path)
 

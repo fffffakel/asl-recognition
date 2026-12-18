@@ -39,12 +39,15 @@ def train(config):
         std=tuple(data.std),
     )
     datamodule = SignDataModule(
-        download_data(resolve_data_dir(data.raw_dir)),
+        download_data(resolve_data_dir(data.raw_dir), data.train_file, data.test_file),
         batch_size=data.batch_size,
         num_workers=data.num_workers,
         seed=training.seed,
         validation_size=data.validation_size,
         settings=settings,
+        train_file=data.train_file,
+        test_file=data.test_file,
+        num_classes=model_config.num_classes,
     )
     model = SignClassifier(
         mode=model_config.mode,

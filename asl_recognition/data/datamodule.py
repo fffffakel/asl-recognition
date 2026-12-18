@@ -17,10 +17,10 @@ from asl_recognition.constants import (
 from asl_recognition.data.dataset import SignLanguageMNIST
 
 
-def stratified_split(labels, val_fraction=0.2, seed=42):
+def stratified_split(labels, val_fraction=0.2, seed=42, num_classes=NUM_CLASSES):
     """делит индексы на train и val"""
     labels = np.asarray(labels)
-    counts = np.bincount(labels, minlength=NUM_CLASSES)
+    counts = np.bincount(labels, minlength=num_classes)
     exact = counts * val_fraction
     val_counts = np.floor(exact).astype(int)
 
@@ -31,7 +31,7 @@ def stratified_split(labels, val_fraction=0.2, seed=42):
 
     rng = np.random.default_rng(seed)
     train_indices, val_indices = [], []
-    for class_index in range(NUM_CLASSES):
+    for class_index in range(num_classes):
         indices = np.flatnonzero(labels == class_index)
         rng.shuffle(indices)
         border = int(val_counts[class_index])
@@ -52,6 +52,9 @@ class SignDataModule(L.LightningDataModule):
         seed=42,
         validation_size=0.2,
         settings=None,
+        train_file=TRAIN_CSV_NAME,
+        test_file=TEST_CSV_NAME,
+        num_classes=NUM_CLASSES,
     ):
         super().__init__()
         self.data_dir = Path(
@@ -62,22 +65,28 @@ class SignDataModule(L.LightningDataModule):
         self.seed = seed
         self.validation_size = validation_size
         self.settings = settings
+        self.train_file = train_file
+        self.test_file = test_file
+        self.num_classes = num_classes
 
     def setup(self, stage=None):
         if hasattr(self, "train_dataset"):
             return
-        train_csv = self.data_dir / TRAIN_CSV_NAME
+        train_csv = self.data_dir / self.train_file
         augmented = SignLanguageMNIST(train_csv, True, self.seed, self.settings)
         evaluation = SignLanguageMNIST(
             train_csv, seed=self.seed, settings=self.settings
         )
         train_indices, val_indices = stratified_split(
-            evaluation.labels, self.validation_size, self.seed
+            evaluation.labels,
+            self.validation_size,
+            self.seed,
+            self.num_classes,
         )
         self.train_dataset = Subset(augmented, train_indices)
         self.val_dataset = Subset(evaluation, val_indices)
         self.test_dataset = SignLanguageMNIST(
-            self.data_dir / TEST_CSV_NAME, settings=self.settings
+            self.data_dir / self.test_file, settings=self.settings
         )
 
     def _loader(self, dataset, shuffle=False):

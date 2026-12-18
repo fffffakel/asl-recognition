@@ -7,7 +7,6 @@ from mlflow import MlflowClient
 from torchmetrics import Accuracy, ConfusionMatrix, F1Score
 
 from asl_recognition.config import resolve_data_dir, resolve_path
-from asl_recognition.constants import NUM_CLASSES
 from asl_recognition.data.datamodule import SignDataModule
 from asl_recognition.data.download import download_data
 from asl_recognition.data.transforms import Preprocessing
@@ -18,6 +17,7 @@ from asl_recognition.training.logging import ensure_server, save_confusion
 def evaluate(config, checkpoint_path, run_id=None):
     """считает метрики на test и пишет их в mlflow"""
     data = config.data
+    num_classes = config.model.num_classes
     settings = Preprocessing(
         image_size=data.image_size,
         rotation=data.rotation_degrees,
@@ -31,16 +31,19 @@ def evaluate(config, checkpoint_path, run_id=None):
     mode = model.mode
 
     datamodule = SignDataModule(
-        download_data(resolve_data_dir(data.raw_dir)),
+        download_data(resolve_data_dir(data.raw_dir), data.train_file, data.test_file),
         batch_size=data.batch_size,
         validation_size=data.validation_size,
         settings=settings,
+        train_file=data.train_file,
+        test_file=data.test_file,
+        num_classes=num_classes,
     )
     datamodule.setup()
 
-    accuracy = Accuracy(task="multiclass", num_classes=NUM_CLASSES, average="micro")
-    f1 = F1Score(task="multiclass", num_classes=NUM_CLASSES, average="macro")
-    confusion = ConfusionMatrix(task="multiclass", num_classes=NUM_CLASSES)
+    accuracy = Accuracy(task="multiclass", num_classes=num_classes, average="micro")
+    f1 = F1Score(task="multiclass", num_classes=num_classes, average="macro")
+    confusion = ConfusionMatrix(task="multiclass", num_classes=num_classes)
 
     with torch.no_grad():
         for images, labels in datamodule.test_dataloader():
